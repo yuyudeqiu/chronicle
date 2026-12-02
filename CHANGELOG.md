@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.1](https://github.com/yuyudeqiu/chronicle/compare/v0.2.0...v0.2.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* protect SQLite backups and concurrent writes ([#56](https://github.com/yuyudeqiu/chronicle/issues/56)) ([8671dc4](https://github.com/yuyudeqiu/chronicle/commit/8671dc4a8d0926d62289273a31fdd36daed7d536))
+
+
+### Performance Improvements
+
+* index SQLite report queries ([#54](https://github.com/yuyudeqiu/chronicle/issues/54)) ([91a7b42](https://github.com/yuyudeqiu/chronicle/commit/91a7b429a02de7c70016e74a434572cc0b3e9e85))
+
 ## [0.2.0](https://github.com/yuyudeqiu/chronicle/compare/v0.1.1...v0.2.0) (2026-10-20)
 
 
