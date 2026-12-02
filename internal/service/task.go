@@ -481,12 +481,13 @@ func GetStatsSummary() (*model.StatsSummaryResp, error) {
 		endOfDay := startOfDay.AddDate(0, 0, 1)
 
 		// Historical daily counts include archived tasks, as before.
+		created := DB.Model(&model.Task{}).Select("COUNT(*)").
+			Where("created_at >= ? AND created_at < ?", startOfDay, endOfDay)
+		completed := DB.Model(&model.Task{}).Select("COUNT(*)").
+			Where("status = ? AND actual_completed_at >= ? AND actual_completed_at < ?", model.TaskStatusDone, startOfDay, endOfDay)
 		var daily model.DailyStats
-		if err := DB.Model(&model.Task{}).Select(
-			`COUNT(CASE WHEN created_at >= ? AND created_at < ? THEN 1 END) AS created,
-			 COUNT(CASE WHEN status = ? AND actual_completed_at >= ? AND actual_completed_at < ? THEN 1 END) AS completed`,
-			startOfDay, endOfDay, model.TaskStatusDone, startOfDay, endOfDay,
-		).Scan(&daily).Error; err != nil {
+		if err := DB.Raw("SELECT (?) AS created, (?) AS completed", created, completed).
+			Scan(&daily).Error; err != nil {
 			return nil, err
 		}
 		daily.Date = dateStr
