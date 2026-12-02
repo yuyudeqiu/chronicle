@@ -2,6 +2,10 @@ package service
 
 import (
 	"fmt"
+	"net/url"
+	"path/filepath"
+	"strings"
+	"time"
 
 	"github.com/glebarez/sqlite"
 	"github.com/yuyudeqiu/chronicle/internal/model"
@@ -10,10 +14,13 @@ import (
 
 var DB *gorm.DB
 
-const schemaVersion = 1
+const (
+	schemaVersion     = 1
+	sqliteBusyTimeout = time.Second
+)
 
-func InitDB(dsn string) error {
-	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{})
+func InitDB(path string) error {
+	db, err := openDB(path, "rwc")
 	if err != nil {
 		return fmt.Errorf("connect database: %w", err)
 	}
@@ -27,6 +34,26 @@ func InitDB(dsn string) error {
 
 	DB = db
 	return nil
+}
+
+func openDB(path, mode string) (*gorm.DB, error) {
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		return nil, err
+	}
+	absolute = filepath.ToSlash(absolute)
+	if !strings.HasPrefix(absolute, "/") {
+		absolute = "/" + absolute
+	}
+	uri := url.URL{Scheme: "file", Path: absolute}
+	// Application transactions write. Acquire the write lock before any reads.
+	query := url.Values{
+		"mode":    {mode},
+		"_pragma": {fmt.Sprintf("busy_timeout(%d)", sqliteBusyTimeout.Milliseconds())},
+		"_txlock": {"immediate"},
+	}
+	uri.RawQuery = query.Encode()
+	return gorm.Open(sqlite.Open(uri.String()), &gorm.Config{})
 }
 
 func migrateDB(db *gorm.DB) error {

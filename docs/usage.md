@@ -88,6 +88,8 @@ chronicle import /path/to/backup.db
 chronicle import /path/to/backup.db --force  # 跳过确认
 ```
 
+导出使用 SQLite 的一致性快照，可以在数据库仍有写入时运行。导入前请停止使用同一数据库的 Chronicle 服务和写入进程。导入会先验证源数据库，并为已有数据库生成独立的恢复备份。验证或备份失败时会中止导入。
+
 更新状态与其他信息可在同一次 `update` 中完成。首次进入 `done` 时记录完成时间；重复设置 `done` 保留原完成时间；从 `done` 改回其他状态时清除完成时间。
 `update --json` 返回更新后的完整任务，包括状态与完成时间。
 

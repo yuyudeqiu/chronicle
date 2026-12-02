@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/glebarez/sqlite"
 	"github.com/yuyudeqiu/chronicle/internal/model"
 	"gorm.io/gorm"
 )
@@ -29,7 +28,7 @@ func TestInitDBReturnsErrors(t *testing.T) {
 
 func TestInitDBPreservesLegacyLogColumn(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "legacy.db")
-	legacy := openMigrationTestDB(t, path)
+	legacy := openTestDB(t, path)
 	if err := legacy.AutoMigrate(&model.Task{}, &model.TaskLog{}); err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +47,7 @@ func TestInitDBPreservesLegacyLogColumn(t *testing.T) {
 		if err := InitDB(path); err != nil {
 			t.Fatal(err)
 		}
-		registerMigrationDBCleanup(t, DB)
+		registerDBCleanup(t, DB)
 		var version int
 		if err := DB.Raw("PRAGMA user_version").Row().Scan(&version); err != nil {
 			t.Fatal(err)
@@ -73,7 +72,7 @@ func TestInitDBPreservesLegacyLogColumn(t *testing.T) {
 
 func TestInitDBRollsBackFailedUpgrade(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "partial.db")
-	legacy := openMigrationTestDB(t, path)
+	legacy := openTestDB(t, path)
 	if err := legacy.Exec("CREATE TABLE task_logs (id TEXT)").Error; err != nil {
 		t.Fatal(err)
 	}
@@ -92,17 +91,17 @@ func TestInitDBRollsBackFailedUpgrade(t *testing.T) {
 	}
 }
 
-func openMigrationTestDB(t *testing.T, path string) *gorm.DB {
+func openTestDB(t *testing.T, path string) *gorm.DB {
 	t.Helper()
-	db, err := gorm.Open(sqlite.Open(path))
+	db, err := openDB(path, "rwc")
 	if err != nil {
 		t.Fatal(err)
 	}
-	registerMigrationDBCleanup(t, db)
+	registerDBCleanup(t, db)
 	return db
 }
 
-func registerMigrationDBCleanup(t *testing.T, db *gorm.DB) {
+func registerDBCleanup(t *testing.T, db *gorm.DB) {
 	t.Helper()
 	pool, err := db.DB()
 	if err != nil {

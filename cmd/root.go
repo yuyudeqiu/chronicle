@@ -19,16 +19,22 @@ var rootCmd = &cobra.Command{
 	SilenceErrors: true,
 	SilenceUsage:  true,
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
-		// 初始化配置（命令行参数优先级最高）
-		if dataDir != "" {
-			config.DataDir = dataDir
-		}
-		if err := config.EnsureDataDir(); err != nil {
-			return fmt.Errorf("create data directory: %w", err)
+		if err := prepareDataDir(cmd, args); err != nil {
+			return err
 		}
 		// 初始化数据库
 		return service.InitDB(config.GetDBPath())
 	},
+}
+
+func prepareDataDir(_ *cobra.Command, _ []string) error {
+	if dataDir != "" {
+		config.DataDir = dataDir
+	}
+	if err := config.EnsureDataDir(); err != nil {
+		return fmt.Errorf("create data directory: %w", err)
+	}
+	return nil
 }
 
 // JSON output helper
