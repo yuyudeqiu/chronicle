@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -12,6 +13,10 @@ import (
 )
 
 var ErrInvalidTaskStatus = errors.New("invalid task status")
+
+// Queue progress writes in this process so they don't all compete for SQLite's
+// single writer lock. The SQLite timeout still applies to other processes.
+var progressWriteMu sync.Mutex
 
 func CreateTask(req model.CreateTaskReq) (*model.Task, error) {
 	var localDeadline *time.Time
@@ -213,6 +218,9 @@ func UpdateProgress(taskID string, req model.UpdateProgressReq) error {
 	if err := validateTaskStatus(req.NewStatus); err != nil {
 		return err
 	}
+
+	progressWriteMu.Lock()
+	defer progressWriteMu.Unlock()
 
 	return DB.Transaction(func(tx *gorm.DB) error {
 		var task model.Task

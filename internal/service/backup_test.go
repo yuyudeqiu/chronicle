@@ -136,7 +136,7 @@ func TestConcurrentProgressWrites(t *testing.T) {
 	registerDBCleanup(t, DB)
 	insertBackupTestTask(t, DB, "parallel")
 
-	const writers = 16
+	const writers = 64
 	start := make(chan struct{})
 	results := make(chan error, writers)
 	var ready sync.WaitGroup
