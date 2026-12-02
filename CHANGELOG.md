@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/yuyudeqiu/chronicle/compare/v0.2.1...v0.2.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* serialize concurrent progress writes per process ([#57](https://github.com/yuyudeqiu/chronicle/issues/57)) ([e241180](https://github.com/yuyudeqiu/chronicle/commit/e241180dc0c228d8586c33e1100224c102c44082))
+
 ## [0.2.1](https://github.com/yuyudeqiu/chronicle/compare/v0.2.0...v0.2.1) (2026-12-02)
 
 
