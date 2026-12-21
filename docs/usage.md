@@ -96,12 +96,21 @@ chronicle import /path/to/backup.db --force  # 跳过确认
 ### 状态历史与撤回
 
 ```bash
-# 已完成的任务可通过 list done 找回 ID
-chronicle history <task_id> --json
+# 跨任务查最近 10 次变更，或只看变为 done 的记录
+chronicle history --recent 10
+chronicle history --recent 10 --to done --json
+
+# 查看单个任务最近 5 次变更，预览撤回效果
+chronicle history <task_id> --limit 5 --json
+chronicle undo <task_id> --dry-run --json
 chronicle undo <task_id> --change-id 42 --json  # 将 42 替换为要撤回的变更 ID
 ```
 
-`history` 按写入顺序从旧到新列出状态变更。实际改变状态时，`update --json` 返回的任务中会包含 `status_change.id`。重复设置相同状态或只编辑其他字段不会新增记录。撤回成功后返回更新后的任务，原记录标记 `undone_at`，新增的撤回记录通过 `undo_of` 指向原记录。
+单任务 `history <task_id>` 默认显示全部记录，按写入顺序从旧到新排列。`--limit N` 取最近 N 条，保持该顺序。跨任务 `history --recent N` 从新到旧显示，包含当前任务标题和 ID，也包括已归档任务。两种模式都支持 `--to <status>`，先筛选再取最近 N 条。N 必须为正整数。结果包含撤回记录，历史中的目标状态不代表任务当前状态。
+
+`undo --dry-run` 不修改任务或历史。JSON 返回 `current_status`、`restore_status`、`restore_completed_at`、`changed_at` 和 `change_id` 等字段。预览时也可指定 `--change-id` 核对目标。执行时请带上预览返回的 ID，避免误撤后续变更。
+
+实际改变状态时，`update --json` 返回的任务中会包含 `status_change.id`。重复设置相同状态或只编辑其他字段不会新增记录。撤回成功后返回更新后的任务，原记录标记 `undone_at`，新增的撤回记录通过 `undo_of` 指向原记录。
 
 `chronicle undo <task_id>` 始终针对执行时最新的一次状态变更。多个 Agent 协作时请附上 `--change-id`，若最新记录与指定 ID 不符，命令会拒绝操作。撤回不限时，只恢复状态和原完成时间，保留标题、截止时间、归档标记和日志。不能连续撤回或撤回删除。任务删除时一并删除历史。
 
