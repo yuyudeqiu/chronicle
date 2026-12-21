@@ -34,7 +34,8 @@ type Task struct {
 	CreatedAt         time.Time  `json:"created_at"`
 	UpdatedAt         time.Time  `json:"updated_at"`
 
-	Logs []TaskLog `gorm:"foreignKey:TaskID" json:"logs,omitempty"`
+	StatusChange *StatusChange `gorm:"-" json:"status_change,omitempty"`
+	Logs         []TaskLog     `gorm:"foreignKey:TaskID" json:"logs,omitempty"`
 }
 
 type TaskLog struct {

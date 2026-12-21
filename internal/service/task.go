@@ -140,7 +140,9 @@ func UnarchiveTask(id string) error {
 
 func DeleteTask(id string) error {
 	return DB.Transaction(func(tx *gorm.DB) error {
-		// Delete logs first
+		if err := tx.Where("task_id = ?", id).Delete(&model.StatusChange{}).Error; err != nil {
+			return err
+		}
 		if err := tx.Where("task_id = ?", id).Delete(&model.TaskLog{}).Error; err != nil {
 			return err
 		}
@@ -156,9 +158,11 @@ func DeleteWorklog(id string) error {
 	return DB.Where("id = ?", id).Delete(&model.TaskLog{}).Error
 }
 
-func GetTask(id string) (*model.Task, error) {
+func GetTask(id string) (*model.Task, error) { return getTask(DB, id) }
+
+func getTask(db *gorm.DB, id string) (*model.Task, error) {
 	var task model.Task
-	if err := DB.Preload("Logs", func(db *gorm.DB) *gorm.DB {
+	if err := db.Preload("Logs", func(db *gorm.DB) *gorm.DB {
 		return db.Order("created_at asc")
 	}).First(&task, "id = ?", id).Error; err != nil {
 		return nil, err
@@ -168,11 +172,6 @@ func GetTask(id string) (*model.Task, error) {
 
 func UpdateTask(id string, req model.UpdateTaskReq) (*model.Task, error) {
 	if err := validateTaskStatus(req.Status); err != nil {
-		return nil, err
-	}
-
-	var task model.Task
-	if err := DB.First(&task, "id = ?", id).Error; err != nil {
 		return nil, err
 	}
 
@@ -198,20 +197,26 @@ func UpdateTask(id string, req model.UpdateTaskReq) (*model.Task, error) {
 	if req.Deadline != nil {
 		updates["deadline"] = req.Deadline.Local()
 	}
-	if req.Status != "" {
-		updates["status"] = req.Status
-		if req.Status == model.TaskStatusDone && task.Status != model.TaskStatusDone {
-			updates["actual_completed_at"] = time.Now()
-		} else if req.Status != model.TaskStatusDone {
-			updates["actual_completed_at"] = nil
+	var result *model.Task
+	err := DB.Transaction(func(tx *gorm.DB) error {
+		var task model.Task
+		if err := tx.First(&task, "id = ?", id).Error; err != nil {
+			return err
 		}
-	}
-
-	if err := DB.Model(&task).Updates(updates).Error; err != nil {
+		change, err := applyStatus(tx, &task, req.Status, updates, nil)
+		if err != nil {
+			return err
+		}
+		result, err = getTask(tx, id)
+		if err == nil {
+			result.StatusChange = change
+		}
+		return err
+	})
+	if err != nil {
 		return nil, err
 	}
-
-	return GetTask(id)
+	return result, nil
 }
 
 func UpdateProgress(taskID string, req model.UpdateProgressReq) error {
@@ -255,25 +260,8 @@ func UpdateProgress(taskID string, req model.UpdateProgressReq) error {
 			updates["deadline"] = req.Deadline.Local()
 		}
 
-		newStatus := task.Status
-		if req.NewStatus == model.TaskStatusDone {
-			newStatus = model.TaskStatusDone
-			now := time.Now()
-			updates["actual_completed_at"] = now
-		} else if req.NewStatus != "" && req.NewStatus != task.Status {
-			// e.g. move to in-progress
-			newStatus = req.NewStatus
-		}
-
-		if newStatus != task.Status {
-			updates["status"] = newStatus
-		}
-
-		if err := tx.Model(&task).Updates(updates).Error; err != nil {
-			return err
-		}
-
-		return nil
+		_, err := applyStatus(tx, &task, req.NewStatus, updates, nil)
+		return err
 	})
 }
 

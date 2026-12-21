@@ -153,6 +153,13 @@ var updateCmd = &cobra.Command{
 			return printJSON(cmd, task)
 		} else {
 			fmt.Printf("Task updated: %s\n", taskID)
+			if c := task.StatusChange; c != nil {
+				dirFlag := ""
+				if dataDir != "" {
+					dirFlag = " --data-dir '" + strings.ReplaceAll(dataDir, "'", "'\\''") + "'"
+				}
+				fmt.Fprintf(cmd.OutOrStdout(), "Status: %s → %s\nUndo: chronicle undo %s --change-id %d%s\n", c.FromStatus, c.ToStatus, taskID, c.ID, dirFlag)
+			}
 			printTask(task)
 		}
 		return nil
