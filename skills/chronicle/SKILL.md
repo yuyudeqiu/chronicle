@@ -17,6 +17,13 @@ description: 使用 Chronicle CLI 管理任务、记录工作进度，并根据�
 - 截止时间使用带时区的 RFC 3339 格式，例如 `2026-10-20T18:00:00+08:00`；用户未提供时区且无法从上下文确定时，先确认。
 - 根据命令实际结果回复，不把生成的计划或总结当作已写入的工作记录。
 
+## 防止误完成与撤回
+
+- 仅在用户明确要求或有充分依据确认整个任务已完成时设置 `done`。阶段进展只记日志。
+- 改状态用 `chronicle update <task_id> --new-status <status> --json`，保存返回的 `status_change.id`。缺少该字段表示本次没有改变状态，不要撤回更早的记录。
+- 发现误操作或收到撤回请求时，用 `chronicle history <task_id> --json` 核对最后一条记录的 ID 和状态方向。确认是目标变更后执行 `chronicle undo <task_id> --change-id <change_id> --json`，核对返回的状态。若发生冲突，重新查看历史并告知用户，不要去掉 ID 重试或覆盖后续修改。
+- 仅支持撤回最近一次状态变更，不限时，不影响日志或其他字段。最后一条带有 `undo_of` 时不能继续撤回。升级前无记录的任务不要猜测原状态。
+
 ## 常用命令
 
 ```bash
@@ -24,7 +31,7 @@ chronicle list --json
 chronicle create "任务标题" -c "分类" --json
 chronicle get <task_id> --json
 chronicle log <task_id> "实际完成的工作"
-chronicle update <task_id> --new-status done
+chronicle update <task_id> --new-status done --json
 chronicle summary --json
 chronicle weekly-summary --json
 ```

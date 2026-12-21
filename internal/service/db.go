@@ -15,7 +15,7 @@ import (
 var DB *gorm.DB
 
 const (
-	schemaVersion     = 1
+	schemaVersion     = 2
 	sqliteBusyTimeout = time.Second
 )
 
@@ -94,6 +94,14 @@ func migrateDB(db *gorm.DB) error {
 			if err := migrateUnversionedDB(conn); err != nil {
 				return err
 			}
+			fallthrough
+		case 1:
+			if err := conn.Migrator().CreateTable(&model.StatusChange{}); err != nil {
+				return err
+			}
+			if err := conn.Exec(fmt.Sprintf("PRAGMA user_version = %d", schemaVersion)).Error; err != nil {
+				return err
+			}
 		case schemaVersion:
 		default:
 			return fmt.Errorf("unsupported database schema version %d", version)
@@ -128,5 +136,5 @@ func migrateUnversionedDB(db *gorm.DB) error {
 			return err
 		}
 	}
-	return db.Exec(fmt.Sprintf("PRAGMA user_version = %d", schemaVersion)).Error
+	return nil
 }

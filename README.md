@@ -3,6 +3,8 @@
 面向 AI Agent 的轻量任务管理工具。通过 CLI 或 HTTP API 管理任务、记录工作日志、生成日报和周报。
 使用 Go 和 SQLite，数据保存在本地，CLI 无需启动服务。
 
+误标为完成后，用 `chronicle history <task_id>` 查看记录，用 `chronicle undo <task_id>` 撤回最近一次状态变更。撤回不限时，保留日志和其他编辑。多个 Agent 协作时建议[指定变更 ID](docs/usage.md#状态历史与撤回)。
+
 ## 安装
 
 需要 Go 1.24 或更高版本：

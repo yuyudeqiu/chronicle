@@ -93,6 +93,20 @@ chronicle import /path/to/backup.db --force  # 跳过确认
 更新状态与其他信息可在同一次 `update` 中完成。首次进入 `done` 时记录完成时间；重复设置 `done` 保留原完成时间；从 `done` 改回其他状态时清除完成时间。
 `update --json` 返回更新后的完整任务，包括状态与完成时间。
 
+### 状态历史与撤回
+
+```bash
+# 已完成的任务可通过 list done 找回 ID
+chronicle history <task_id> --json
+chronicle undo <task_id> --change-id 42 --json  # 将 42 替换为要撤回的变更 ID
+```
+
+`history` 按写入顺序从旧到新列出状态变更。实际改变状态时，`update --json` 返回的任务中会包含 `status_change.id`。重复设置相同状态或只编辑其他字段不会新增记录。撤回成功后返回更新后的任务，原记录标记 `undone_at`，新增的撤回记录通过 `undo_of` 指向原记录。
+
+`chronicle undo <task_id>` 始终针对执行时最新的一次状态变更。多个 Agent 协作时请附上 `--change-id`，若最新记录与指定 ID 不符，命令会拒绝操作。撤回不限时，只恢复状态和原完成时间，保留标题、截止时间、归档标记和日志。不能连续撤回或撤回删除。任务删除时一并删除历史。
+
+首次运行新版会自动升级数据库。CLI 和 HTTP 服务应一起升级，两者的状态变更都会记录，查询历史和撤回通过 CLI 执行。升级前的变更无法追溯，已知原状态时可用 `chronicle update <task_id> --new-status <status>` 手动恢复。
+
 ### 全局参数
 
 | 参数 | 说明 |
