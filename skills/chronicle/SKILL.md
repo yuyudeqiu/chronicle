@@ -21,7 +21,8 @@ description: 使用 Chronicle CLI 管理任务、记录工作进度，并根据�
 
 - 仅在用户明确要求或有充分依据确认整个任务已完成时设置 `done`。阶段进展只记日志。
 - 改状态用 `chronicle update <task_id> --new-status <status> --json`，保存返回的 `status_change.id`。缺少该字段表示本次没有改变状态，不要撤回更早的记录。
-- 发现误操作或收到撤回请求时，用 `chronicle history <task_id> --json` 核对最后一条记录的 ID 和状态方向。确认是目标变更后执行 `chronicle undo <task_id> --change-id <change_id> --json`，核对返回的状态。若发生冲突，重新查看历史并告知用户，不要去掉 ID 重试或覆盖后续修改。
+- 找不到误完成的任务时，用 `chronicle history --recent 10 --to done --json` 查看最近变为完成的记录（最新在前）。历史可能已撤回或被后续变更覆盖，不能据此判断当前状态。
+- 发现误操作或收到撤回请求时，用 `chronicle history <task_id> --limit 5 --json` 核对最后一条记录的 ID 和方向。用 `chronicle undo <task_id> --dry-run --change-id <change_id> --json` 确认当前状态和将恢复的状态。确认是目标变更后执行 `chronicle undo <task_id> --change-id <change_id> --json`，核对返回的状态。若发生冲突，重新查看历史并告知用户，不要去掉 ID 重试或覆盖后续修改。
 - 仅支持撤回最近一次状态变更，不限时，不影响日志或其他字段。最后一条带有 `undo_of` 时不能继续撤回。升级前无记录的任务不要猜测原状态。
 
 ## 常用命令
