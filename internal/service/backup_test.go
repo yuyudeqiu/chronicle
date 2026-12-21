@@ -182,3 +182,41 @@ func assertBackupTestTask(t *testing.T, db *gorm.DB, id string) {
 		t.Fatalf("got tasks %+v, want only %q", tasks, id)
 	}
 }
+
+func TestImportValidatesStatusHistory(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "app.db")
+	current := openTestDB(t, path)
+	if err := migrateDB(current); err != nil {
+		t.Fatal(err)
+	}
+	insertBackupTestTask(t, current, "original")
+	source := filepath.Join(dir, "source.db")
+	db := openTestDB(t, source)
+	if err := migrateDB(db); err != nil {
+		t.Fatal(err)
+	}
+	insertBackupTestTask(t, db, "replacement")
+	for _, sql := range []string{"DROP TABLE task_status_history", "CREATE TABLE task_status_history (id INTEGER PRIMARY KEY)"} {
+		if err := db.Exec(sql).Error; err != nil {
+			t.Fatal(err)
+		}
+		if backup, err := ImportDatabase(source, path); err == nil || backup != "" {
+			t.Fatalf("invalid schema accepted after %s: %q %v", sql, backup, err)
+		}
+		assertBackupTestTask(t, current, "original")
+	}
+	if err := db.Exec("DROP TABLE task_status_history").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec("PRAGMA user_version = 1").Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ImportDatabase(source, path); err != nil {
+		t.Fatal(err)
+	}
+	assertBackupTestTask(t, current, "replacement")
+	if !current.Migrator().HasTable(&model.StatusChange{}) || db.Migrator().HasTable(&model.StatusChange{}) {
+		t.Fatal("only the imported copy should be migrated")
+	}
+}
