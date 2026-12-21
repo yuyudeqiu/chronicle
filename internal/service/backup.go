@@ -196,7 +196,15 @@ func validateImport(path string) error {
 			return err
 		}
 	}
-	return migrateDB(db)
+	// Legacy snapshots acquire the history table during migration. A current
+	// snapshot must already contain every column used by status writes.
+	if err := migrateDB(db); err != nil {
+		return err
+	}
+	if err := db.Session(&gorm.Session{QueryFields: true}).Limit(0).Find(&[]model.StatusChange{}).Error; err != nil {
+		return fmt.Errorf("invalid status history schema: %w", err)
+	}
+	return nil
 }
 
 func copyDatabase(source, destination string, options ...sqlite.OpenFlags) (err error) {
