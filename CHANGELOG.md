@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/yuyudeqiu/chronicle/compare/v0.2.2...v0.3.0) (2026-12-21)
+
+
+### Features
+
+* add single-step task status undo and history ([566a767](https://github.com/yuyudeqiu/chronicle/commit/566a767c3e01be8d384baf04515c816ad5fa9f80))
+* find recent task status changes and preview undo ([1ff051b](https://github.com/yuyudeqiu/chronicle/commit/1ff051b563d5e032cc8064b1d6f119368ec7f16a))
+
+
+### Bug Fixes
+
+* validate status history before replacing an imported database ([75be655](https://github.com/yuyudeqiu/chronicle/commit/75be65567eff2ca70e2350a6953863cf9908fda3))
+
 ## [0.2.2](https://github.com/yuyudeqiu/chronicle/compare/v0.2.1...v0.2.2) (2026-12-02)
 
 
